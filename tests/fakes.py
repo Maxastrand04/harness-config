@@ -97,9 +97,8 @@ class FakeGitHub:
 
     def _log(self, command):
         if self.branch_subjects is None:
-            return self._done(1, "", "bad revision")
-        if ".." in command[-1]:
-            return self._done(0, "\n".join(self.branch_subjects))
+            # A range off the default branch has no commits to list. A bare branch is missing.
+            return self._done(0) if ".." in command[-1] else self._done(1, "", "bad revision")
         return self._done(0, "\n".join(self.branch_subjects))
 
     def _push(self, command):
