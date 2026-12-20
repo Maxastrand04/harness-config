@@ -18,7 +18,7 @@ _DECISIONS_HEADING = "## Decisions"
 _USAGE = "usage: ticket_setup.py <issue> <branch>"
 
 
-def shell(command):
+def _shell(command):
     """Run `command` and return the finished process, output as text."""
     return subprocess.run(command, capture_output=True, text=True)
 
@@ -27,12 +27,19 @@ def _first_line(text):
     return (text.strip().splitlines() or [""])[0]
 
 
-def setup(issue, branch, run=shell):
-    """Put the remote branch, start commit, draft ticket PR and both comments in place.
+def setup(issue, branch, run=_shell):
+    """Put a ticket's remote branch, start commit, draft ticket PR and both
+    comments in place. Reuses every piece that exists, and never touches the
+    local checkout.
 
-    `run` takes a command list and returns a finished process. Returns None
-    when every piece is in place, else one line naming the failed command and
-    the first line of its stderr.
+    Args:
+        issue: The ticket's issue number.
+        branch: The ticket branch.
+        run: Takes a command list and returns a finished process.
+
+    Returns:
+        None when every piece is in place, else one line naming the failed
+        command and the first line of its stderr.
     """
 
     def checked(*command):
@@ -90,8 +97,17 @@ def _open_ticket_pr(checked, issue, branch, default, title):
                    "--body", f"{_DRAFT_NOTE}\n\nCloses #{issue}\n").strip().splitlines()[-1]
 
 
-def main(argv, run=shell, out=sys.stdout):
-    """Run `setup` for `argv`, print the failure if any to `out`. Returns the exit code."""
+def main(argv, run=_shell, out=sys.stdout):
+    """Run `setup` and print its failure line, if any.
+
+    Args:
+        argv: The command-line arguments, `<issue>` and `<branch>`.
+        run: Takes a command list and returns a finished process.
+        out: Where to print.
+
+    Returns:
+        0 when every piece is in place, 1 on a failed command, 2 on a usage error.
+    """
     if len(argv) != 2 or not argv[0].isdigit():
         print(_USAGE, file=out)
         return 2

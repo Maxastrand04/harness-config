@@ -43,7 +43,7 @@ class Gate:
     stop: str | None
 
 
-def shell(command):
+def _shell(command):
     """Run `command` and return the finished process, output as text."""
     return subprocess.run(command, capture_output=True, text=True)
 
@@ -67,11 +67,18 @@ def _branch_from_ticket(body, title, number):
     return f"{number}-{slug}"
 
 
-def gate(ticket, branch=None, run=shell):
-    """Check `ticket` (`42`, `#42` or an issue URL) and return a Gate.
+def gate(ticket, branch=None, run=_shell):
+    """Check a ticket from GitHub and git before any model runs, so one that
+    can't go ahead stops at no cost. Reads only, and changes nothing.
 
-    `branch` is the branch the caller named, else the ticket's own. `run` takes
-    a command list and returns a finished process.
+    Args:
+        ticket: `42`, `#42` or a GitHub issue URL.
+        branch: The branch the caller named, or None to take the ticket's own.
+        run: Takes a command list and returns a finished process.
+
+    Returns:
+        A Gate with the level and branch, its `stop` the line to print when the
+        ticket can't go ahead.
     """
     number = _ticket_number(ticket)
     if number is None:
@@ -139,8 +146,18 @@ def gate(ticket, branch=None, run=shell):
     return Gate(number, level, branch, None)
 
 
-def main(argv, run=shell, out=sys.stdout):
-    """Print the gate's verdict for `argv` to `out`. Returns the exit code."""
+def main(argv, run=_shell, out=sys.stdout):
+    """Print the gate's verdict to `out`, the level and branch or one line saying
+    why the ticket can't go ahead.
+
+    Args:
+        argv: The command-line arguments, `<ticket>` and optionally `--branch <branch>`.
+        run: Takes a command list and returns a finished process.
+        out: Where to print.
+
+    Returns:
+        0 when the ticket may go ahead, 1 when it may not, 2 on a usage error.
+    """
     branch = None
     args = list(argv)
     if "--branch" in args:
