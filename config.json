@@ -1,0 +1,186 @@
+{
+  "runners": {
+    "claude": {
+      "budget": 5,
+      "allow": [
+        "Read(~/.claude/glossary.md)",
+        "Bash(gh api -X GET repos/*/*/issues/*/comments *)",
+        "Bash(gh api repos/*/*/issues/*/comments*)",
+        "Bash(gh api -X GET repos/*/*/issues/comments/* *)",
+        "Bash(gh api -X PATCH repos/*/*/issues/comments/* *)",
+        "Bash(python3 ~/.config/harness/scripts/base_merge.py)",
+        "Bash(python3 /Users/max/.config/harness/scripts/base_merge.py)"
+      ]
+    }
+  },
+  "stationRules": [
+    "Never add, delete or change an ADR or PCR. The one exception is a new ADR with the found status, where your skill tells you to write one.",
+    "Once your commits are pushed, run `python3 ~/.config/harness/scripts/base_merge.py` before you report pass. If it names conflicting files, resolve them, `git add` them and run it again. Halt if you can't resolve them.",
+    "When you halt because the ticket's effort label is wrong, name the level it should have, minor, medium or major, in your question."
+  ],
+  "onValidatorFail": "fail",
+  "stations": {
+    "execute-ticket": {
+      "skill": "execute-ticket",
+      "runner": "claude",
+      "model": "sonnet",
+      "rerunModel": "opus",
+      "validators": [
+        "ci"
+      ]
+    },
+    "review-diff": {
+      "skill": "review-diff",
+      "runner": "claude",
+      "model": "opus",
+      "rerunModel": "opus",
+      "allow": [
+        "Bash(python3 ~/.config/harness/scripts/ci.py:*)",
+        "Bash(python3 /Users/max/.config/harness/scripts/ci.py:*)"
+      ],
+      "validators": [
+        "ci"
+      ]
+    },
+    "implement-ticket": {
+      "skill": "implement-ticket",
+      "runner": "claude",
+      "model": "sonnet",
+      "rerunModel": "opus",
+      "validators": [
+        "acceptance"
+      ]
+    },
+    "refactor-ticket": {
+      "skill": "refactor-ticket",
+      "runner": "claude",
+      "model": "opus",
+      "rerunModel": "opus",
+      "allow": [
+        "Bash(python3 ~/.config/harness/scripts/ci.py:*)",
+        "Bash(python3 /Users/max/.config/harness/scripts/ci.py:*)"
+      ],
+      "validators": [
+        "acceptance"
+      ]
+    },
+    "unit-test-ticket": {
+      "skill": "unit-test-ticket",
+      "runner": "claude",
+      "model": "sonnet",
+      "rerunModel": "opus",
+      "allow": [
+        "Bash(python3 ~/.config/harness/scripts/ci.py:*)",
+        "Bash(python3 /Users/max/.config/harness/scripts/ci.py:*)"
+      ],
+      "validators": [
+        "ci"
+      ]
+    },
+    "pr-ticket": {
+      "skill": "pr-ticket",
+      "runner": "claude",
+      "model": "sonnet",
+      "rerunModel": "opus",
+      "allow": [
+        "Bash(python3 ~/.config/harness/scripts/ci.py:*)",
+        "Bash(python3 /Users/max/.config/harness/scripts/ci.py:*)"
+      ],
+      "validators": [
+        "ci"
+      ]
+    }
+  },
+  "stateMachines": {
+    "tdd-light": {
+      "start": "execute-ticket",
+      "defaultVisitLimit": 2,
+      "inputs": {
+        "ticket": {
+          "required": true
+        },
+        "branch": {
+          "required": true
+        },
+        "level": {
+          "required": true
+        }
+      },
+      "validators": {
+        "ci": {
+          "ci": "github"
+        }
+      },
+      "stations": {
+        "execute-ticket": {
+          "next": {
+            "pass": "review-diff",
+            "fail": "execute-ticket"
+          }
+        },
+        "review-diff": {
+          "next": {
+            "pass": "pr-ticket",
+            "fail": "review-diff"
+          }
+        },
+        "pr-ticket": {
+          "next": {
+            "fail": "pr-ticket"
+          }
+        }
+      }
+    },
+    "tdd": {
+      "start": "implement-ticket",
+      "defaultVisitLimit": 2,
+      "inputs": {
+        "ticket": {
+          "required": true
+        },
+        "branch": {
+          "required": true
+        },
+        "level": {
+          "required": true
+        },
+        "acceptance-command": {
+          "required": true
+        }
+      },
+      "validators": {
+        "acceptance": {
+          "command": "sh -c \"$HARNESS_INPUT_ACCEPTANCE_COMMAND\""
+        },
+        "ci": {
+          "ci": "github"
+        }
+      },
+      "stations": {
+        "implement-ticket": {
+          "next": {
+            "pass": "refactor-ticket",
+            "fail": "implement-ticket"
+          }
+        },
+        "refactor-ticket": {
+          "next": {
+            "pass": "unit-test-ticket",
+            "fail": "refactor-ticket"
+          }
+        },
+        "unit-test-ticket": {
+          "next": {
+            "pass": "pr-ticket",
+            "fail": "unit-test-ticket"
+          }
+        },
+        "pr-ticket": {
+          "next": {
+            "fail": "pr-ticket"
+          }
+        }
+      }
+    }
+  }
+}
