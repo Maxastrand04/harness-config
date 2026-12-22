@@ -98,12 +98,6 @@
       "inputs": {
         "ticket": {
           "required": true
-        },
-        "branch": {
-          "required": true
-        },
-        "level": {
-          "required": true
         }
       },
       "validators": {
@@ -136,12 +130,6 @@
       "defaultVisitLimit": 2,
       "inputs": {
         "ticket": {
-          "required": true
-        },
-        "branch": {
-          "required": true
-        },
-        "level": {
           "required": true
         },
         "acceptance-command": {
